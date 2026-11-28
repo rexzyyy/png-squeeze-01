@@ -102,6 +102,21 @@ function encodeRows(samples: Uint8Array, width: number, height: number, bpp: num
   }
   return raw;
 }
+function bestDeflate(rows: Uint8Array) {
+  let best: Uint8Array | undefined, smallest = Infinity;
+  const combos: Array<{ level: number; memLevel: number; strategy: number }> = [
+    { level: 9, memLevel: 9, strategy: 0 },
+    { level: 9, memLevel: 9, strategy: 1 },
+    { level: 9, memLevel: 8, strategy: 0 },
+    { level: 9, memLevel: 9, strategy: 2 },
+    { level: 6, memLevel: 9, strategy: 0 },
+  ];
+  for (const c of combos) {
+    const cand = deflateSync(rows, c);
+    if (cand.length < smallest) { smallest = cand.length; best = cand; }
+  }
+  return new Uint8Array(best!);
+}
 function compressRows(samples: Uint8Array, width: number, height: number, bpp: number) {
   let winner: Uint8Array | undefined, smallest = Infinity;
   for (let strategy = 0; strategy < 6; strategy++) {
@@ -109,7 +124,7 @@ function compressRows(samples: Uint8Array, width: number, height: number, bpp: n
     const candidate = deflateSync(rows, { level: 6 });
     if (candidate.length < smallest) { smallest = candidate.length; winner = rows; }
   }
-  return new Uint8Array(deflateSync(winner!, { level: 9 }));
+  return bestDeflate(winner!);
 }
 function encode(rgba: Uint8Array, width: number, height: number) {
   let grey = true, opaque = true;
